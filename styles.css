@@ -39,6 +39,7 @@ input:focus,select:focus,textarea:focus{border-color:#F78C2A;box-shadow:0 0 0 3p
 .table-actions .text-button{padding:4px}
 .stat strong{color:#860063}
 .report-row{cursor:pointer}
+.report-dashboard{display:grid;gap:14px}.report-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.report-kpi{display:grid;gap:5px}.report-kpi span{font-size:13px;color:#675565;font-weight:700}.report-kpi strong{font-size:28px;color:#860063}.report-kpi small{color:#75817b}.ticket-matches{display:flex;gap:8px;flex-wrap:wrap}.ticket-matches button{margin:2px}
 .report-row:hover,.report-row:focus{background:#fff5eb;outline:2px solid #F78C2A;outline-offset:-2px}
 .pagination{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 2px 0;color:#68756e;font-size:12px}
 .pagination-buttons{display:flex;align-items:center;gap:12px}

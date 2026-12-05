@@ -27,6 +27,7 @@ let currentUser = null;
 let reportRows = [];
 let reportFilteredRows = [];
 let ticketSummary = null;
+let selectedSalidaTicket = '';
 let catalogRows = [];
 let editingCatalogId = null;
 let editingUserId = null;
@@ -634,24 +635,43 @@ $('#entry-form').addEventListener('submit', async e => {
 });
 $('#search-ticket').addEventListener('submit', async e => {
   e.preventDefault(); const ticket = new FormData(e.currentTarget).get('Ticket');
+  const searchForm=e.currentTarget;
+  const explicitSelection = selectedSalidaTicket;
+  selectedSalidaTicket = '';
   $('#ticket-result').innerHTML = '<article class="panel"><div class="empty">Buscando ticket…</div></article>';
   $('#production-form').classList.add('hidden');
   try {
     const result = await request('buscarticketproduccion', {Ticket:ticket});
+    const candidates = result?.registros || [];
+    if (candidates.length > 1 && explicitSelection !== String(ticket)) {
+      $('#ticket-result').innerHTML = `<article class="panel"><h2>Selecciona la TK correcta</h2><p class="muted">Se encontraron ${candidates.length} coincidencias. Elige una para consultar su saldo.</p><div class="ticket-matches">${candidates.map((item,index)=>`<button type="button" class="secondary ticket-match" data-ticket-index="${index}">${esc(item.Ticket)}${String(item.Ticket).trim().toLocaleLowerCase('es')===String(ticket).trim().toLocaleLowerCase('es')?' · coincidencia exacta':''}</button>`).join('')}</div></article>`;
+      $$('.ticket-match',$('#ticket-result')).forEach(button=>button.addEventListener('click',()=>{selectedSalidaTicket=String(candidates[Number(button.dataset.ticketIndex)].Ticket);searchForm.elements.Ticket.value=selectedSalidaTicket;searchForm.requestSubmit();}));
+      $('#production-form').classList.add('hidden'); return;
+    }
+    selectedSalidaTicket = '';
     ticketSummary = result?.resumen || result?.registros?.[0] || null;
     const isAdmin = currentUser?.Cargo === 'Admin';
     if (!ticketSummary || (!isAdmin && /completado/i.test(ticketSummary.EstadoProduccion || ''))) { $('#ticket-result').innerHTML = '<article class="panel"><div class="empty">No se encontró un ticket disponible para salida.</div></article>'; return; }
-    const fields = [['Ticket',ticketSummary.Ticket],['Estado',ticketSummary.EstadoProduccion || ticketSummary.Estado],['Material',ticketSummary.Material],['Stock de entrada',`${ticketSummary.SacosEntrada ?? ticketSummary.Sacos ?? 0} sacos / ${ticketSummary.KilosEntrada ?? ticketSummary.KilosNetos ?? 0} kg`],['Sacos pendientes',ticketSummary.SacosPendientes],['Kilos pendientes',ticketSummary.KilosPendientes],['Proceso de entrada',ticketSummary.TipoProceso],['Referencia',ticketSummary.Referencia]];
-    const detail = result.detalle || [];
-    const history = detail.length ? `<h2 style="margin-top:20px">Historial de salidas</h2><div class="table-wrap"><table><thead><tr><th>Fecha</th><th>Proceso</th><th>Sacos</th><th>Kilos</th><th>Observación</th>${isAdmin?'<th></th>':''}</tr></thead><tbody>${detail.map(x=>`<tr><td>${esc(formatDateValue(x.FechaProd))}</td><td>${esc(x.TipoProc)}</td><td>${esc(x.SacosSometidos)}</td><td>${esc(x.KilosSometidos)}</td><td>${esc(x.Observacion)}</td>${isAdmin?`<td><button class="text-button delete-partition" data-id="${esc(x.IdProduccion)}">Eliminar</button></td>`:''}</tr>`).join('')}</tbody></table></div>` : '<p class="muted" style="margin-top:16px">Sin salidas registradas.</p>';
+    const kilosPendientes=Number(ticketSummary.KilosPendientes)||0;
+    const fields = [['Ticket',ticketSummary.Ticket],['Estado',ticketSummary.EstadoProduccion || ticketSummary.Estado],['Material',ticketSummary.Material],['Stock de entrada',`${ticketSummary.SacosEntrada ?? ticketSummary.Sacos ?? 0} sacos / ${ticketSummary.KilosEntrada ?? ticketSummary.KilosNetos ?? 0} kg`],['Sacos pendientes',kilosPendientes>0?1:0],['Kilos pendientes',ticketSummary.KilosPendientes],['Proceso de entrada',ticketSummary.TipoProceso],['Referencia',ticketSummary.Referencia]];
+    const detail = (result.detalle || []).filter(item=>String(item.Ticket).trim()===String(ticketSummary.Ticket).trim());
+    const history = detail.length ? `<h2 style="margin-top:20px">Historial de salidas</h2><div class="table-wrap"><table><thead><tr><th>Fecha</th><th>Proceso</th><th>Sacos</th><th>Kilos</th><th>Observación</th>${isAdmin?'<th>Acciones</th>':''}</tr></thead><tbody>${detail.map(x=>`<tr><td>${esc(formatDateValue(x.FechaProd))}</td><td>${esc(x.TipoProc)}</td><td>${esc(x.SacosSometidos)}</td><td>${esc(x.KilosSometidos)}</td><td>${esc(x.Observacion)}</td>${isAdmin?`<td><button class="text-button edit-partition" data-id="${esc(x.IdProduccion)}">Editar</button> <button class="text-button delete-partition" data-id="${esc(x.IdProduccion)}">Eliminar</button></td>`:''}</tr>`).join('')}</tbody></table></div>` : '<p class="muted" style="margin-top:16px">Sin salidas registradas.</p>';
     $('#ticket-result').innerHTML = `<article class="panel"><div class="panel-heading"><div><h2>Inventario de entrada · Ticket ${esc(ticketSummary.Ticket)}</h2><p class="muted">Datos de origen y saldo disponible</p></div></div><div class="ticket-summary">${fields.map(([k,v])=>`<div><small>${esc(k)}</small><b>${esc(v ?? '—')}</b></div>`).join('')}</div>${history}</article>`;
     if (isAdmin) $$('.delete-partition', $('#ticket-result')).forEach(button => button.addEventListener('click', deletePartition));
-    const canInsert = ticketSummary.PuedeInsertar === true && Number(ticketSummary.SacosPendientes) > 0 && Number(ticketSummary.KilosPendientes) > 0;
+    if (isAdmin) $$('.edit-partition', $('#ticket-result')).forEach(button => button.addEventListener('click', () => {
+      const movement=detail.find(item=>String(item.IdProduccion)===button.dataset.id); if(!movement)return;
+      const form=$('#production-edit-form'); form.elements.IdProduccion.value=movement.IdProduccion;
+      form.elements.FechaProd.value=String(movement.FechaProd||'').slice(0,10);
+      form.elements.TipoProc.value=movement.TipoProc||''; form.elements.KilosSometidos.value=movement.KilosSometidos??'';
+      form.elements.SacosSometidos.value=movement.SacosSometidos??''; form.elements.Observacion.value=movement.Observacion||'';
+      $('#production-edit-dialog').showModal();
+    }));
+    const canInsert = kilosPendientes > 0;
     if (canInsert) {
       $('#production-form').classList.remove('hidden');
       const form = $('#production-form'); form.reset();
       form.elements.Ticket.value = ticketSummary.Ticket;
-      form.elements.SacosSometidos.max = ticketSummary.SacosPendientes;
+      form.elements.SacosSometidos.value = 1; form.elements.SacosSometidos.readOnly = true;
       form.elements.KilosSometidos.max = ticketSummary.KilosPendientes;
       const role = currentUser?.Cargo || '';
       const rolePermissions=roleDefinitions.find(item=>item.Cargo===role)?.Permisos;
@@ -668,7 +688,8 @@ $('#exit-mode').addEventListener('change', e => {
   const sacks = $('#production-form').elements.SacosSometidos;
   const kilos = $('#production-form').elements.KilosSometidos;
   sacks.readOnly = total; kilos.readOnly = total;
-  sacks.value = total ? Number(ticketSummary?.SacosPendientes || 0) : '';
+  sacks.value = 1;
+  sacks.readOnly = true;
   kilos.value = total ? Number(ticketSummary?.KilosPendientes || 0) : '';
 });
 $('#exit-process').addEventListener('change', e => {
@@ -684,6 +705,15 @@ async function deletePartition(e) {
     toast('Salida eliminada.'); $('#search-ticket').requestSubmit();
   } catch (error) { toast(error.message, true); }
 }
+$('#production-edit-close').addEventListener('click',()=>$('#production-edit-dialog').close());
+$('#production-edit-cancel').addEventListener('click',()=>$('#production-edit-dialog').close());
+$('#production-edit-form').addEventListener('submit',async event=>{
+  event.preventDefault(); const data=Object.fromEntries(new FormData(event.currentTarget));
+  data.IdProduccion=Number(data.IdProduccion); data.KilosSometidos=Number(data.KilosSometidos); data.SacosSometidos=Number(data.SacosSometidos);
+  data.Usuario=currentUser?.NombreApellidos||currentUser?.Login||'';
+  try{await request('editarproduccion',data);$('#production-edit-dialog').close();toast('Salida actualizada.');$('#search-ticket').requestSubmit();}
+  catch(error){toast(error.message,true);}
+});
 $('#production-form').addEventListener('submit', async e => {
   e.preventDefault();
   const perms = getUserPermissions();
@@ -691,7 +721,7 @@ $('#production-form').addEventListener('submit', async e => {
   const data = Object.fromEntries(new FormData(e.currentTarget));
   for (const k of ['KilosSometidos','SacosSometidos']) data[k] = Number(data[k] || 0); data.Usuario = currentUser?.NombreApellidos || currentUser?.Login || ''; data.Login=currentUser?.Login||'';
   if(data.TipoProc.trim().toLocaleLowerCase('es')==='despacho' && !perms.canDispatch) return toast('Tu cargo no tiene permiso para realizar salidas de tipo Despacho.',true);
-  if (data.SacosSometidos <= 0 || data.KilosSometidos <= 0 || data.SacosSometidos > Number(ticketSummary?.SacosPendientes) || data.KilosSometidos > Number(ticketSummary?.KilosPendientes)) return toast('Las cantidades deben ser mayores que cero y no superar el saldo pendiente.', true);
+  if (data.SacosSometidos !== 1 || data.KilosSometidos <= 0 || data.KilosSometidos > Number(ticketSummary?.KilosPendientes)) return toast('Cada salida representa 1 saco y los kilos no pueden superar el saldo pendiente.', true);
   try { await request('insertarproduccion', data); toast('Salida registrada correctamente.'); $('#search-ticket').requestSubmit(); }
   catch (error) { toast(error.message, true); }
 });
@@ -702,6 +732,11 @@ async function loadReport() {
     const processSelect = $('#report-process');
     processSelect.replaceChildren(new Option('Todos', ''));
     [...new Set(reportRows.map(row => reportColumnValue(row, REPORT_COLUMNS[1])).filter(Boolean).map(String))].sort((a,b) => a.localeCompare(b,'es')).forEach(value => processSelect.add(new Option(value,value)));
+    for (const [id,keys,empty] of [['report-material',['Material'],'Todos'],['report-quality',['QualityGrade','Quality','GradoCalidad'],'Todos'],['report-certification',['Certificacion','Certificación'],'Todas'],['report-warehouse',['Bodega'],'Todas']]) {
+      const select=$(`#${id}`); select.replaceChildren(new Option(empty,''));
+      const values=[...new Set(reportRows.map(row=>row[keys.find(key=>row[key]!=null)]).filter(Boolean).map(String))].sort((a,b)=>a.localeCompare(b,'es'));
+      values.forEach(value=>select.add(new Option(value,value)));
+    }
     applyReportFilters();
   }
   catch (error) { root.innerHTML = `<div class="empty">${esc(error.message)}</div>`; }
@@ -711,19 +746,26 @@ function applyReportFilters() {
   const process = $('#report-process').value;
   const from = $('#report-date-from').value;
   const to = $('#report-date-to').value;
+  const dimensions=[['report-material',['Material']],['report-quality',['QualityGrade','Quality','GradoCalidad']],['report-certification',['Certificacion','Certificación']],['report-warehouse',['Bodega']]].map(([id,keys])=>[$(`#${id}`).value,keys]);
   reportFilteredRows = reportRows.filter(row => {
     const matchesQuery = !query || Object.values(row).some(value => String(value ?? '').toLocaleLowerCase('es').includes(query));
     const rowProcess = String(reportColumnValue(row, REPORT_COLUMNS[1]) ?? '');
     const dateValue = reportColumnValue(row, REPORT_COLUMNS[2]);
     const dateKey = String(dateValue ?? '').match(/^\d{4}-\d{2}-\d{2}/)?.[0] || '';
-    return matchesQuery && (!process || rowProcess === process) && (!from || (dateKey && dateKey >= from)) && (!to || (dateKey && dateKey <= to));
+    const matchesDimensions=dimensions.every(([selected,keys])=>!selected||String(row[keys.find(key=>row[key]!=null)]??'')===selected);
+    return matchesQuery && matchesDimensions && (!process || rowProcess === process) && (!from || (dateKey && dateKey >= from)) && (!to || (dateKey && dateKey <= to));
   });
   reportPage = 0;
   $('#report-filter-count').textContent = `${reportFilteredRows.length} de ${reportRows.length} registros`;
+  const balancesByTicket=new Map();
+  for(const row of reportFilteredRows){const ticket=String(row.Ticket??'');if(!ticket||balancesByTicket.has(ticket))continue;const remaining=row.KilosPendientes??row.SaldoKilos??row.SaldoRestante;const calculated=Number(row.KilosNetos??0)-Number(row.KilosSometidos??0);balancesByTicket.set(ticket,Math.max(0,Number(remaining??calculated)||0));}
+  const kg=[...balancesByTicket.values()].reduce((sum,value)=>sum+value,0);
+  $('#report-total-kg').textContent=kg.toLocaleString('es-MX',{minimumFractionDigits:2,maximumFractionDigits:2});
+  $('#report-total-tickets').textContent=new Set(reportFilteredRows.map(row=>String(row.Ticket??'')).filter(Boolean)).size.toLocaleString('es-MX');
   renderReportTable($('#report-table'), reportFilteredRows, reportPage, 'report-pagination', changeReportPage);
 }
-['report-search','report-process','report-date-from','report-date-to'].forEach(id => $(`#${id}`).addEventListener(id === 'report-search' ? 'input' : 'change', applyReportFilters));
-$('#clear-report-filters').addEventListener('click', () => { $('#report-search').value=''; $('#report-process').value=''; $('#report-date-from').value=''; $('#report-date-to').value=''; applyReportFilters(); });
+['report-search','report-process','report-material','report-quality','report-certification','report-warehouse','report-date-from','report-date-to'].forEach(id => $(`#${id}`).addEventListener(id === 'report-search' ? 'input' : 'change', applyReportFilters));
+$('#clear-report-filters').addEventListener('click', () => { for(const id of ['report-search','report-process','report-material','report-quality','report-certification','report-warehouse','report-date-from','report-date-to']) $(`#${id}`).value=''; applyReportFilters(); });
 function changeReportPage(nextPage) {
   reportPage = nextPage;
   renderReportTable($('#report-table'), reportFilteredRows, reportPage, 'report-pagination', changeReportPage);
@@ -894,7 +936,8 @@ function displayImportPreview(rows) {
   const shown=rows.slice(0,20);
   const validCount=rows.filter(row=>!row.errors?.length).length;
   const invalidCount=rows.length-validCount;
-  root.innerHTML=`<p class="muted">${rows.length} filas encontradas · ${validCount} válidas${rows.length>20?' · se muestran las primeras 20':''}</p>${invalidCount?`<p class="import-error">${invalidCount} fila(s) inválida(s) se omitirán; puedes importar las filas válidas.</p>`:''}<div class="table-wrap import-table"><table><thead><tr><th>Fila Excel</th><th>Tipo</th>${columns.map(key=>`<th>${esc(key)}</th>`).join('')}<th>Validación</th></tr></thead><tbody>${shown.map(row=>`<tr><td>${row.row}</td><td>${row.tipo==='salida'?'Salida':'Entrada'}</td>${columns.map(key=>`<td>${esc(row.data[key])}</td>`).join('')}<td>${row.errors?.length?`<span class="import-error">${esc(row.errors.join(' '))}</span>`:'Correcta'}</td></tr>`).join('')}</tbody></table></div>`;
+  const counts=['nuevo','modificado','sin cambios'].map(state=>`${rows.filter(row=>row.estadoImportacion===state).length} ${state}`).join(' · ');
+  root.innerHTML=`<p class="muted">${rows.length} filas encontradas · ${validCount} válidas · ${counts}${rows.length>20?' · se muestran las primeras 20':''}</p>${invalidCount?`<p class="import-error">${invalidCount} fila(s) inválida(s) se omitirán; puedes importar las filas válidas.</p>`:''}<div class="table-wrap import-table"><table><thead><tr><th>Fila Excel</th><th>Tipo</th>${columns.map(key=>`<th>${esc(key)}</th>`).join('')}<th>Estado</th><th>Validación</th></tr></thead><tbody>${shown.map(row=>`<tr><td>${row.row}</td><td>${row.tipo==='salida'?'Salida':'Entrada'}</td>${columns.map(key=>`<td>${esc(row.data[key])}</td>`).join('')}<td>${esc(row.estadoImportacion||'movimiento')}</td><td>${row.errors?.length?`<span class="import-error">${esc(row.errors.join(' '))}</span>`:'Correcta'}</td></tr>`).join('')}</tbody></table></div>`;
 }
 $('#import-file').addEventListener('change',()=>{importPreviewRows=[];$('#import-preview').innerHTML='';$('#import-commit').classList.add('hidden');});
 $('#import-preview-button').addEventListener('click',async()=>{

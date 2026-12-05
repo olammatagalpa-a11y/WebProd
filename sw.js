@@ -1,4 +1,4 @@
-const CACHE_NAME = 'almendra-web-v15';
+const CACHE_NAME = 'almendra-web-v16';
 const APP_SHELL = [
   '/',
   '/index.html',
