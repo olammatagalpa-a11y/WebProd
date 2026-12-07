@@ -293,6 +293,7 @@ function setPage(name) {
   }
 
   $$('.page').forEach(p => p.classList.toggle('hidden', p.id !== `page-${name}`));
+  document.getElementById('app-version')?.classList.toggle('hidden', name !== 'configuracion');
   const activeNav = ['usuarios','catalogos'].includes(name) ? 'configuracion' : name;
   $$('.nav[data-page]').forEach(b => b.classList.toggle('active', b.dataset.page === activeNav));
   const labels = {inicio:'Resumen',entrada:'Nueva entrada',salida:'Salida',reporte:'Reportes',configuracion:'Configuración',catalogos:'Catálogo',usuarios:'Usuarios',cargos:'Cargos y permisos'};
@@ -657,7 +658,7 @@ $('#search-ticket').addEventListener('submit', async e => {
     const detail = (result.detalle || []).filter(item=>String(item.Ticket).trim()===String(ticketSummary.Ticket).trim());
     salidaDetail = detail;
     const sacosEntrada=Number(ticketSummary.SacosEntrada ?? ticketSummary.Sacos ?? 0);
-    const sacosPendientes=Math.max(0,Number(ticketSummary.SacosPendientes ?? (sacosEntrada-detail.reduce((sum,item)=>sum+(Number(item.SacosSometidos)||0),0)))||0);
+    const sacosPendientes=Math.max(0,sacosEntrada-detail.reduce((sum,item)=>sum+(Number(item.SacosSometidos)||0),0));
     const fields = [['Ticket',ticketSummary.Ticket],['Estado',ticketSummary.EstadoProduccion || ticketSummary.Estado],['Material',ticketSummary.Material],['Stock de entrada',`${sacosEntrada} sacos / ${ticketSummary.KilosEntrada ?? ticketSummary.KilosNetos ?? 0} kg`],['Sacos pendientes',sacosPendientes],['Kilos pendientes',ticketSummary.KilosPendientes],['Proceso de entrada',ticketSummary.TipoProceso],['Referencia',ticketSummary.Referencia]];
     const history = detail.length ? `<h2 style="margin-top:20px">Historial de salidas</h2><div class="table-wrap"><table><thead><tr><th>Fecha</th><th>Proceso</th><th>Sacos</th><th>Kilos</th><th>Observación</th>${isAdmin?'<th>Acciones</th>':''}</tr></thead><tbody>${detail.map(x=>`<tr><td>${esc(formatDateValue(x.FechaProd))}</td><td>${esc(x.TipoProc)}</td><td>${esc(x.SacosSometidos)}</td><td>${esc(x.KilosSometidos)}</td><td>${esc(x.Observacion)}</td>${isAdmin?`<td><button class="text-button edit-partition" data-id="${esc(x.IdProduccion)}">Editar</button> <button class="text-button delete-partition" data-id="${esc(x.IdProduccion)}">Eliminar</button></td>`:''}</tr>`).join('')}</tbody></table></div>` : '<p class="muted" style="margin-top:16px">Sin salidas registradas.</p>';
     $('#ticket-result').innerHTML = `<article class="panel"><div class="panel-heading"><div><h2>Inventario de entrada · Ticket ${esc(ticketSummary.Ticket)}</h2><p class="muted">Datos de origen y saldo disponible</p></div></div><div class="ticket-summary">${fields.map(([k,v])=>`<div><small>${esc(k)}</small><b>${esc(v ?? '—')}</b></div>`).join('')}</div>${history}</article>`;
@@ -677,7 +678,7 @@ $('#search-ticket').addEventListener('submit', async e => {
       form.elements.Ticket.value = ticketSummary.Ticket;
       form.elements.SacosSometidos.max = sacosPendientes;
       form.elements.SacosSometidos.value = sacosPendientes;
-      form.elements.SacosSometidos.readOnly = sacosPendientes === 1;
+      form.elements.SacosSometidos.readOnly = false;
       form.elements.KilosSometidos.max = ticketSummary.KilosPendientes;
       const role = currentUser?.Cargo || '';
       const rolePermissions=roleDefinitions.find(item=>item.Cargo===role)?.Permisos;
@@ -695,10 +696,10 @@ $('#exit-mode').addEventListener('change', e => {
   const kilos = $('#production-form').elements.KilosSometidos;
   sacks.readOnly = total; kilos.readOnly = total;
   const sacosEntrada=Number(ticketSummary?.SacosEntrada ?? ticketSummary?.Sacos ?? 0);
-  const sacosPendientes=Number(ticketSummary?.SacosPendientes ?? Math.max(0,sacosEntrada-salidaDetail.reduce((sum,item)=>sum+(Number(item.SacosSometidos)||0),0)));
-  sacks.max = sacosPendientes || '';
+  const sacosPendientes=Math.max(0,sacosEntrada-salidaDetail.reduce((sum,item)=>sum+(Number(item.SacosSometidos)||0),0));
+  sacks.max = sacosPendientes;
   sacks.value = sacosPendientes;
-  sacks.readOnly = total || sacosPendientes === 1;
+  sacks.readOnly = total;
   kilos.value = total ? Number(ticketSummary?.KilosPendientes || 0) : '';
 });
 $('#exit-process').addEventListener('change', e => {
@@ -721,10 +722,10 @@ $('#production-edit-form').addEventListener('submit',async event=>{
   data.IdProduccion=Number(data.IdProduccion); data.KilosSometidos=Number(data.KilosSometidos); data.SacosSometidos=Number(data.SacosSometidos);
   const old=salidaDetail.find(item=>Number(item.IdProduccion)===data.IdProduccion);
   const sacosEntrada=Number(ticketSummary?.SacosEntrada ?? ticketSummary?.Sacos ?? 0);
-  const sacosPendientes=Number(ticketSummary?.SacosPendientes ?? Math.max(0,sacosEntrada-salidaDetail.reduce((sum,item)=>sum+(Number(item.SacosSometidos)||0),0)));
+  const sacosPendientes=Math.max(0,sacosEntrada-salidaDetail.reduce((sum,item)=>sum+(Number(item.SacosSometidos)||0),0));
   const kilosEditables=Number(ticketSummary?.KilosPendientes||0)+(Number(old?.KilosSometidos)||0);
   const sacosEditables=sacosPendientes+(Number(old?.SacosSometidos)||0);
-  if(data.SacosSometidos<=0||data.SacosSometidos>sacosEditables||data.KilosSometidos<=0||data.KilosSometidos>kilosEditables)return toast('Las cantidades editadas no pueden superar el saldo disponible del ticket.',true);
+  if(data.SacosSometidos<0||data.SacosSometidos>sacosEditables||data.KilosSometidos<=0||data.KilosSometidos>kilosEditables)return toast('Las cantidades editadas no pueden superar el saldo disponible del ticket.',true);
   data.Usuario=currentUser?.NombreApellidos||currentUser?.Login||'';
   try{await request('editarproduccion',data);$('#production-edit-dialog').close();toast('Salida actualizada.');$('#search-ticket').requestSubmit();}
   catch(error){toast(error.message,true);}
@@ -737,8 +738,8 @@ $('#production-form').addEventListener('submit', async e => {
   for (const k of ['KilosSometidos','SacosSometidos']) data[k] = Number(data[k] || 0); data.Usuario = currentUser?.NombreApellidos || currentUser?.Login || ''; data.Login=currentUser?.Login||'';
   if(data.TipoProc.trim().toLocaleLowerCase('es')==='despacho' && !perms.canDispatch) return toast('Tu cargo no tiene permiso para realizar salidas de tipo Despacho.',true);
   const sacosEntrada=Number(ticketSummary?.SacosEntrada ?? ticketSummary?.Sacos ?? 0);
-  const sacosPendientes=Number(ticketSummary?.SacosPendientes ?? Math.max(0,sacosEntrada-salidaDetail.reduce((sum,item)=>sum+(Number(item.SacosSometidos)||0),0)));
-  if (data.SacosSometidos <= 0 || data.SacosSometidos > sacosPendientes || (sacosPendientes === 1 && data.SacosSometidos !== 1) || data.KilosSometidos <= 0 || data.KilosSometidos > Number(ticketSummary?.KilosPendientes)) return toast('Los sacos deben ser mayores que cero y no superar el saldo pendiente; si queda exactamente 1 saco, registra 1. Los kilos no pueden superar el saldo pendiente.', true);
+  const sacosPendientes=Math.max(0,sacosEntrada-salidaDetail.reduce((sum,item)=>sum+(Number(item.SacosSometidos)||0),0));
+  if (data.SacosSometidos < 0 || data.SacosSometidos > sacosPendientes || data.KilosSometidos <= 0 || data.KilosSometidos > Number(ticketSummary?.KilosPendientes)) return toast('Los sacos no pueden ser negativos ni superar el saldo pendiente; los kilos deben ser mayores que cero y no superar su saldo pendiente.', true);
   try { await request('insertarproduccion', data); toast('Salida registrada correctamente.'); $('#search-ticket').requestSubmit(); }
   catch (error) { toast(error.message, true); }
 });
