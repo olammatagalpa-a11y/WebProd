@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="theme-color" content="#860063" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Almendra" />
+  <title>Almendra · Producción</title>
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" href="/icons/icon-192.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/icons/icon-192.svg" />
+  <link rel="stylesheet" href="/styles.css?v=13" />
+</head>
+<body>
+  <div id="login" class="login-screen">
+    <form id="login-form" class="login-card">
+      <div class="brand-mark">A</div><p class="eyebrow">CONTROL OPERATIVO</p>
+      <h1>Bienvenido</h1><p class="muted">Inicia sesión para continuar</p>
+      <label>Usuario<input name="Login" autocomplete="username" required maxlength="25" /></label>
+      <label>Contraseña<input name="Pass" type="password" autocomplete="current-password" required maxlength="25" /></label>
+      <button class="primary full" type="submit">Iniciar sesión</button><p id="login-error" class="error"></p>
+    </form>
+  </div>
+  <div id="app" class="shell hidden">
+    <aside class="sidebar">
+      <div class="brand"><div class="brand-mark small">A</div><div><b>ALMENDRA</b><small>Producción</small></div></div>
+      <div class="nav-label">OPERACIÓN</div>
+      <button class="nav active" data-page="inicio"><span>⌂</span> Resumen</button>
+      <button class="nav" data-page="entrada"><span>＋</span> Nueva entrada</button>
+      <button class="nav" data-page="salida"><span>↗</span> Salida</button>
+      <button class="nav" data-page="reporte"><span>▤</span> Reportes</button>
+      <div class="nav-label">ADMINISTRACIÓN</div>
+      <button class="nav" data-page="configuracion"><span>⚙</span> Configuración</button>
+      <div class="sidebar-bottom"><div class="user-badge"><div class="avatar">U</div><div><b id="user-name">Usuario</b><small>Sesión activa</small></div></div><button id="logout" class="nav logout">↪ Cerrar sesión</button></div>
+    </aside>
+    <div id="nav-backdrop" class="nav-backdrop"></div>
+    <main class="main"><header class="topbar"><div class="top-heading"><button id="nav-toggle" class="nav-toggle" aria-label="Abrir menú" aria-expanded="false">☰</button><div><span class="crumb">ALMENDRA /</span> <b id="page-title">Resumen</b></div></div><div class="top-right"><span class="status-dot"></span> Portal de producción</div></header>
+      <div id="toast" class="toast hidden"></div>
+      <section id="page-inicio" class="page">
+        <div class="page-heading"><div><p class="eyebrow">PANEL DE CONTROL</p><h1>Resumen</h1><p class="muted">Actividad y estado de la operación.</p></div><button class="primary" data-goto="entrada">＋ Registrar entrada</button></div>
+        <div class="stats"><article class="stat"><span>Tickets registrados</span><strong id="stat-tickets">—</strong><small>Total disponible en reporte</small></article><article class="stat"><span>Entradas en proceso</span><strong id="stat-process">—</strong><small>Según el estado actual</small></article><article class="stat"><span>Última actualización</span><strong id="stat-date">—</strong><small>Consulta del sistema</small></article></div>
+        <article class="panel"><div class="panel-heading"><div><h2>Reporte de producción</h2><p class="muted">Vista previa · 100 registros por página · doble clic o toca una fila para ver el ticket</p></div><button class="text-button" data-goto="reporte">Ver reporte →</button></div><div id="home-table" class="table-wrap"></div><div id="home-pagination" class="pagination"></div></article>
+      </section>
+      <section id="page-entrada" class="page hidden"><div class="page-heading"><div><p class="eyebrow">OPERACIÓN</p><h1>Nueva entrada</h1><p class="muted">Captura los datos del ticket y su materia prima.</p></div></div>
+        <form id="entry-form" class="panel form-grid"><h2 class="span-all">Datos de entrada</h2>
+          <label>Ticket *<input name="Ticket" required pattern="\S+" title="No se permiten espacios" /></label><label>Fecha de entrada *<input name="Fecha" type="date" required /></label>
+          <label>Sacos *<input name="Sacos" type="number" min="0" step="0.01" required /></label><label>Kilos netos *<input name="KilosNetos" type="number" min="0" step="0.01" required /></label>
+          <label>Proceso *<select name="TipoProceso" id="entry-process" required><option value="">Selecciona...</option></select></label><label>Propiedad *<select name="Propiedad" data-catalog="Propiedad" required><option value="">Selecciona...</option></select></label>
+          <label>Material *<select name="Material" data-catalog="Material" required><option value="">Selecciona...</option></select></label><label>Grado de calidad *<select name="QualityGrade" data-catalog="Quality" required><option value="">Selecciona...</option></select></label>
+          <label>Taza *<select name="Taza" data-catalog="Taza" required><option value="">Selecciona...</option></select></label><label>Certificación *<select name="Certificacion" data-catalog="Certificacion" required><option value="">Selecciona...</option></select></label>
+          <label>Empaque *<select name="TipoEmpaque" data-catalog="TipoEmpaque" required><option value="">Selecciona...</option></select></label><label>Vendor *<select name="Vendor" data-catalog="Vendor" required><option value="">Selecciona...</option></select></label>
+          <label>Bodega *<select name="Bodega" id="entry-warehouse" required><option value="">Selecciona...</option></select></label><label>Ubicación *<select name="Ubicacion" id="entry-location" required disabled><option value="">Selecciona primero una bodega...</option></select></label>
+          <label>Referencia<input name="Referencia" /></label>
+          <div class="form-actions span-all"><button class="primary" type="submit">Guardar entrada</button><button class="secondary" type="reset">Limpiar</button></div>
+        </form>
+      </section>
+      <section id="page-salida" class="page hidden"><div class="page-heading"><div><p class="eyebrow">OPERACIÓN</p><h1>Salida</h1><p class="muted">Consulta el inventario de entrada y registra movimientos totales o parciales.</p></div></div>
+        <form id="search-ticket" class="panel search-row"><label>Buscar ticket<input name="Ticket" placeholder="Escribe el número de ticket" required /></label><button class="primary">Buscar ticket</button></form>
+        <div id="ticket-result"></div>
+        <form id="production-form" class="panel form-grid hidden"><h2 class="span-all">Registrar salida</h2><input type="hidden" name="Ticket" />
+          <label>Modo de operación<select name="Modo" id="exit-mode" required><option value="">Selecciona...</option><option value="Total">Total (todo lo pendiente)</option><option value="Parcial">Parcial</option></select></label>
+          <label>Tipo de proceso<select name="TipoProc" id="exit-process" required><option value="">Selecciona...</option></select></label>
+          <label>Fecha de salida<input name="FechaProd" type="date" required /></label><label>Sacos a procesar<input name="SacosSometidos" type="number" min="0.01" step="0.01" required /></label><label>Kilos a procesar<input name="KilosSometidos" type="number" min="0.01" step="0.01" required /></label><label id="exit-ico-label" class="hidden">Lote ICO<input name="ICO" /></label><label class="span-all">Referencia / observación<textarea name="Observacion" rows="3"></textarea></label><div class="form-actions span-all"><button class="primary">Guardar salida</button></div>
+        </form>
+      </section>
+      <section id="page-reporte" class="page hidden"><div class="page-heading"><div><p class="eyebrow">ANÁLISIS</p><h1>Reportes</h1><p class="muted">Filtra, pagina y descarga registros. Abre un ticket con doble clic o tocando su fila.</p></div><button id="export-report" class="primary">Descargar Excel (.xlsx) ↓</button></div><section class="report-dashboard"><div class="report-kpis"><article class="panel report-kpi"><span>Saldo restante total</span><strong id="report-total-kg">—</strong><small>kg según los filtros</small></article><article class="panel report-kpi"><span>Tickets</span><strong id="report-total-tickets">—</strong><small>TK en el resultado</small></article></div><article class="panel"><div class="report-filters"><label>Buscar ticket, material o referencia<input id="report-search" type="search" placeholder="Escribe para filtrar..." /></label><label>Proceso<select id="report-process"><option value="">Todos</option></select></label><label>Material<select id="report-material"><option value="">Todos</option></select></label><label>QualityGrade<select id="report-quality"><option value="">Todos</option></select></label><label>Certificación<select id="report-certification"><option value="">Todas</option></select></label><label>Bodega<select id="report-warehouse"><option value="">Todas</option></select></label><label>Desde<input id="report-date-from" type="date" /></label><label>Hasta<input id="report-date-to" type="date" /></label><button id="clear-report-filters" class="secondary" type="button">Limpiar filtros</button></div><p id="report-filter-count" class="filter-count"></p><div id="report-table" class="table-wrap"></div><div id="report-pagination" class="pagination"></div></article></section></section>
+      <section id="page-configuracion" class="page hidden">
+        <div class="page-heading"><div><p class="eyebrow">ADMINISTRACIÓN</p><h1>Configuración</h1><p class="muted">Administra los catálogos de producción, logística y sistema.</p></div></div>
+        <div class="settings-groups">
+          <article class="panel settings-group"><p class="eyebrow">PRODUCCIÓN</p><div class="settings-links"><button data-open-catalog="Proceso">Proceso <span>›</span></button><button data-open-catalog="Propiedad">Propiedad <span>›</span></button><button data-open-catalog="Material">Material <span>›</span></button><button data-open-catalog="Quality">Calidad (Quality Grade) <span>›</span></button><button data-open-catalog="Taza">Taza <span>›</span></button><button data-open-catalog="Certificacion">Certificación <span>›</span></button></div></article>
+          <article class="panel settings-group"><p class="eyebrow">LOGÍSTICA</p><div class="settings-links"><button data-open-catalog="TipoEmpaque">Empaque <span>›</span></button><button data-open-catalog="Vendor">Vendor <span>›</span></button><button data-open-catalog="Bodega">Bodega <span>›</span></button><button data-open-catalog="Ubicacion">Ubicación <span>›</span></button></div></article>
+          <article class="panel settings-group"><p class="eyebrow">SISTEMA</p><div class="settings-links"><button data-open-page="usuarios">Usuarios <span>›</span></button><button data-open-page="cargos">Cargos y permisos <span>›</span></button></div></article>
+          <article class="panel settings-group import-settings"><p class="eyebrow">CARGA MASIVA</p><h2>Importar Excel</h2><p class="muted">Carga entradas y salidas en un solo archivo. Cada fila se asigna según las columnas con datos.</p><a id="import-template" class="secondary template-link" href="/api/importar-excel/plantilla">Descargar plantilla Excel</a><label>Archivo Excel (.xlsx)<input id="import-file" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" /></label><button id="import-preview-button" class="primary" type="button">Revisar archivo</button><div id="import-preview" class="import-preview" aria-live="polite"></div><button id="import-commit" class="primary hidden" type="button">Importar registros</button></article>
+        </div>
+      </section>
+      <section id="page-catalogos" class="page hidden">
+        <div class="page-heading"><div><p class="eyebrow">CONFIGURACIÓN</p><h1 id="catalog-title">Administrar catálogo</h1><p id="catalog-description" class="muted">Agrega, edita o elimina valores del catálogo.</p></div><button class="secondary" data-goto="configuracion">← Configuración</button></div>
+        <article class="panel catalog-tools"><label>Catálogo<select id="catalog-select"><option value="Proceso">Proceso</option><option value="Propiedad">Propiedad</option><option value="Material">Material</option><option value="Quality">Grado de calidad</option><option value="Taza">Taza</option><option value="Certificacion">Certificación</option><option value="TipoEmpaque">Empaque</option><option value="Vendor">Vendor</option><option value="Bodega">Bodega</option><option value="Ubicacion">Ubicación</option></select></label><label id="location-warehouse-wrap" class="hidden">Bodega<select id="location-warehouse"><option value="">Selecciona una bodega...</option></select></label>
+          <form id="catalog-form" class="inline-form"><label id="catalog-value-label">Nuevo valor<input name="Valor" id="catalog-value" required /></label><button id="catalog-save" class="primary">Agregar</button><button id="catalog-cancel" class="secondary hidden" type="button">Cancelar edición</button></form>
+          <div class="catalog-toolbar"><label>Buscar valor<input id="catalog-search" placeholder="Filtrar catálogo..." /></label><button id="catalog-refresh" class="secondary" type="button">Actualizar</button><span id="catalog-count" class="count-badge">0 registros</span></div>
+        </article>
+        <article class="panel"><div id="catalog-table" class="table-wrap"></div></article>
+      </section>
+      <section id="page-usuarios" class="page hidden"><div class="page-heading"><div><p class="eyebrow">CONFIGURACIÓN · SISTEMA</p><h1>Usuarios</h1><p class="muted">Consulta, edita y administra las cuentas del sistema.</p></div><button class="secondary" data-goto="configuracion">← Configuración</button></div><form id="user-form" class="panel form-grid"><h2 id="user-form-title" class="span-all">Nuevo usuario</h2><label>Nombre completo<input name="NombreApellidos" required /></label><label>Usuario<input name="Login" required /></label><label id="user-password-label">Contraseña<input name="Pass" type="password" required autocomplete="new-password" /></label><label>Correo<input name="Correo" type="email" required /></label><label>Cargo<select name="Cargo" required><option value="">Selecciona...</option><option>Admin</option><option>Almacen</option><option>Produccion</option><option>Embarque</option><option>Vista</option></select></label><label>Estado<select name="Estado" required><option value="">Selecciona...</option><option value="ACTIVO">Activo</option><option value="INACTIVO">Inactivo</option></select></label><div class="form-actions span-all"><button id="user-save" class="primary">Crear usuario</button><button id="user-cancel" class="secondary hidden" type="button">Cancelar edición</button></div></form><article class="panel"><div class="panel-heading"><div><h2>Usuarios registrados</h2><p id="users-count" class="muted"></p></div><button id="users-refresh" class="secondary" type="button">Actualizar</button></div><div id="users-table" class="table-wrap"></div></article></section>
+      <section id="page-cargos" class="page hidden"><div class="page-heading"><div><p class="eyebrow">CONFIGURACIÓN · SISTEMA</p><h1>Cargos y permisos</h1><p class="muted">Define cargos y las secciones y procesos que puede realizar cada cargo.</p></div><button class="secondary" data-goto="configuracion">← Configuración</button></div><form id="role-form" class="panel form-grid"><label>Cargo<input name="Cargo" maxlength="50" required placeholder="Ej. Almacén" /></label><fieldset class="permissions span-all"><legend>Permisos</legend><label><input type="checkbox" name="Entrada" /> Entradas</label><label><input type="checkbox" name="Salida" /> Salidas</label><label><input type="checkbox" name="Despacho" /> Despacho</label><label><input type="checkbox" name="Reporte" /> Reportes</label><label><input type="checkbox" name="Configuracion" /> Configuración</label></fieldset><div class="form-actions span-all"><button class="primary" type="submit">Guardar cargo</button></div></form><article class="panel"><div id="roles-list" class="table-wrap"></div></article></section>
+      <footer>Almendra · Sistema de control de producción</footer>
+    </main>
+  </div>
+  <dialog id="record-dialog" class="record-dialog"><div class="dialog-heading"><div><p class="eyebrow">DETALLE DEL REGISTRO</p><h2 id="record-title">Ticket</h2></div><button id="record-close" class="dialog-close" aria-label="Cerrar">×</button></div><div id="record-detail" class="record-detail"></div></dialog>
+  <dialog id="production-edit-dialog" class="record-dialog"><form id="production-edit-form" class="form-grid"><div class="dialog-heading span-all"><div><p class="eyebrow">HISTORIAL</p><h2>Editar salida</h2></div><button id="production-edit-close" class="dialog-close" type="button" aria-label="Cerrar">×</button></div><input type="hidden" name="IdProduccion"/><label>Fecha<input name="FechaProd" type="date" required/></label><label>Proceso<input name="TipoProc" maxlength="50" required/></label><label>Kilos<input name="KilosSometidos" type="number" min="0.01" step="0.01" required/></label><label>Sacos<input name="SacosSometidos" type="number" min="0.01" step="0.01" required/></label><label class="span-all">Observación<textarea name="Observacion" rows="3"></textarea></label><div class="form-actions span-all"><button class="primary">Guardar cambios</button><button id="production-edit-cancel" class="secondary" type="button">Cancelar</button></div></form></dialog>
+  <dialog id="confirm-dialog" class="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-message"><div class="confirm-icon" aria-hidden="true"><span>✓</span></div><p class="eyebrow">CONFIRMACIÓN</p><h2 id="confirm-title">¿Guardar cambios?</h2><p id="confirm-message">Revisa la información antes de continuar.</p><div class="confirm-actions"><button id="confirm-cancel" class="secondary" type="button">Revisar de nuevo</button><button id="confirm-accept" class="primary" type="button">Sí, guardar</button></div></dialog>
+  <dialog id="password-dialog" class="record-dialog"><form id="password-form" class="password-dialog-form"><div class="dialog-heading"><div><p class="eyebrow">CUENTA DE USUARIO</p><h2>Cambiar contraseña</h2></div><button id="password-close" class="dialog-close" type="button" aria-label="Cerrar">×</button></div><input name="IdUser" type="hidden" /><label>Nueva contraseña<input name="Pass" type="password" required minlength="4" autocomplete="new-password" /></label><div class="form-actions"><button class="primary">Guardar contraseña</button><button id="password-cancel" class="secondary" type="button">Cancelar</button></div></form></dialog>
+  <script src="/config.js?v=15"></script>
+  <script src="/app.js?v=16" defer></script>
+</body></html>
