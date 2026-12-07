@@ -676,7 +676,7 @@ $('#search-ticket').addEventListener('submit', async e => {
       const form = $('#production-form'); form.reset();
       form.elements.Ticket.value = ticketSummary.Ticket;
       form.elements.SacosSometidos.max = sacosPendientes;
-      form.elements.SacosSometidos.value = sacosPendientes === 1 ? 1 : '';
+      form.elements.SacosSometidos.value = sacosPendientes;
       form.elements.SacosSometidos.readOnly = sacosPendientes === 1;
       form.elements.KilosSometidos.max = ticketSummary.KilosPendientes;
       const role = currentUser?.Cargo || '';
@@ -697,7 +697,7 @@ $('#exit-mode').addEventListener('change', e => {
   const sacosEntrada=Number(ticketSummary?.SacosEntrada ?? ticketSummary?.Sacos ?? 0);
   const sacosPendientes=Number(ticketSummary?.SacosPendientes ?? Math.max(0,sacosEntrada-salidaDetail.reduce((sum,item)=>sum+(Number(item.SacosSometidos)||0),0)));
   sacks.max = sacosPendientes || '';
-  sacks.value = total ? (sacosPendientes === 1 ? 1 : sacosPendientes) : (sacosPendientes === 1 ? 1 : '');
+  sacks.value = sacosPendientes;
   sacks.readOnly = total || sacosPendientes === 1;
   kilos.value = total ? Number(ticketSummary?.KilosPendientes || 0) : '';
 });
