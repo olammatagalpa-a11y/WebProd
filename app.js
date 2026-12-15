@@ -23,6 +23,39 @@ const importTemplate = document.getElementById('import-template');
 if (importTemplate) importTemplate.href = getApiUrl('importar-excel/plantilla');
 const $ = (s, root = document) => root.querySelector(s);
 const $$ = (s, root = document) => [...root.querySelectorAll(s)];
+const loadingOverlay = $('#global-loading');
+let loadingSequence = 0;
+const loadingTasks = new Map();
+let loadingHideTimer = null;
+function paintLoadingState() {
+  if (loadingTasks.size) {
+    clearTimeout(loadingHideTimer);
+    loadingOverlay.classList.remove('hidden');
+    loadingOverlay.setAttribute('aria-hidden', 'false');
+    $('#global-loading-message').textContent = [...loadingTasks.values()].at(-1);
+    document.body.setAttribute('aria-busy', 'true');
+    for (const element of document.body.children) if (element !== loadingOverlay && !['SCRIPT','STYLE'].includes(element.tagName)) element.inert = true;
+    return;
+  }
+  loadingHideTimer = setTimeout(() => {
+    if (loadingTasks.size) return;
+    loadingOverlay.classList.add('hidden');
+    loadingOverlay.setAttribute('aria-hidden', 'true');
+    document.body.removeAttribute('aria-busy');
+    for (const element of document.body.children) if (element !== loadingOverlay && !['SCRIPT','STYLE'].includes(element.tagName)) element.inert = false;
+  }, 140);
+}
+function beginLoading(message = 'Cargando…') {
+  const task = ++loadingSequence;
+  loadingTasks.set(task, message);
+  paintLoadingState();
+  return () => { loadingTasks.delete(task); paintLoadingState(); };
+}
+async function withLoading(message, action) {
+  const finish = beginLoading(message);
+  try { return await action(); }
+  finally { finish(); }
+}
 let currentUser = null;
 let reportRows = [];
 let reportFilteredRows = [];
@@ -147,7 +180,7 @@ function encryptPassword(password) {
   return btoa(String.fromCharCode(...second));
 }
 
-async function request(path, body) {
+async function requestDirect(path, body) {
   const headers = {
     ...defaultApiHeaders,
     ...(body === undefined ? {} : { 'Content-Type': 'application/json' })
@@ -189,6 +222,18 @@ async function request(path, body) {
   }
   return result.data;
 }
+function requestLoadingMessage(path, body) {
+  if (path === 'login') return 'Iniciando sesión…';
+  if (path === 'reporte') return 'Cargando reporte…';
+  if (path === 'version') return 'Consultando la API…';
+  if (path === 'importar-excel/preview') return 'Preparando importación…';
+  if (path === 'importar-excel') return 'Importando registros…';
+  if (body !== undefined && /^(insertar|editar|eliminar|cambiar|cargos)/.test(path)) return 'Guardando cambios…';
+  return 'Cargando información…';
+}
+function request(path, body) {
+  return withLoading(requestLoadingMessage(path, body), () => requestDirect(path, body));
+}
 async function loadApiVersion() {
   const output = $('#api-version-state');
   if (!output) return;
@@ -206,20 +251,22 @@ async function loadApiVersion() {
 }
 $('#api-version-refresh')?.addEventListener('click', loadApiVersion);
 async function downloadOperationalBackup() {
-  const response = await fetch(getApiUrl('importar-excel/respaldo'), {
-    headers: defaultApiHeaders
+  return withLoading('Creando respaldo…', async () => {
+    const response = await fetch(getApiUrl('importar-excel/respaldo'), {
+      headers: defaultApiHeaders
+    });
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({}));
+      throw new Error(error.message || `No se pudo crear el respaldo (HTTP ${response.status}).`);
+    }
+    const blob = await response.blob();
+    if (!blob.size) throw new Error('El respaldo llegó vacío; no se borró ningún dato.');
+    const name = `respaldo-entradas-salidas-${dateToday()}.xlsx`;
+    const url = URL.createObjectURL(blob), link = document.createElement('a');
+    link.href = url; link.download = name; document.body.append(link); link.click(); link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    return name;
   });
-  if (!response.ok) {
-    const error = await response.json().catch(() => ({}));
-    throw new Error(error.message || `No se pudo crear el respaldo (HTTP ${response.status}).`);
-  }
-  const blob = await response.blob();
-  if (!blob.size) throw new Error('El respaldo llegó vacío; no se borró ningún dato.');
-  const name = `respaldo-entradas-salidas-${dateToday()}.xlsx`;
-  const url = URL.createObjectURL(blob), link = document.createElement('a');
-  link.href = url; link.download = name; document.body.append(link); link.click(); link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 60000);
-  return name;
 }
 function toast(message, isError = false) {
   const el = $('#toast'); el.textContent = message; el.classList.toggle('error', isError); el.classList.remove('hidden');
@@ -813,12 +860,14 @@ exportReportDialog.querySelectorAll('[data-export-type]').forEach(button => butt
   const type = button.dataset.exportType;
   exportReportDialog.close();
   try {
-    const response = await fetch(getApiUrl(`reporte/excel?tipo=${encodeURIComponent(type)}`), {
-      headers: defaultApiHeaders
+    await withLoading('Generando archivo Excel…', async () => {
+      const response = await fetch(getApiUrl(`reporte/excel?tipo=${encodeURIComponent(type)}`), {
+        headers: defaultApiHeaders
+      });
+      if (!response.ok) { const problem = await response.json().catch(() => ({})); throw new Error(problem.message || `Error HTTP ${response.status}`); }
+      const blob = await response.blob(); const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = `${type === 'inventario' ? 'inventario-actual' : 'reporte-produccion'}-${dateToday()}.xlsx`; a.click(); URL.revokeObjectURL(a.href);
     });
-    if (!response.ok) { const problem = await response.json().catch(() => ({})); throw new Error(problem.message || `Error HTTP ${response.status}`); }
-    const blob = await response.blob(); const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob); a.download = `${type === 'inventario' ? 'inventario-actual' : 'reporte-produccion'}-${dateToday()}.xlsx`; a.click(); URL.revokeObjectURL(a.href);
   } catch (error) { toast(error.message, true); }
 }));
 function paintCatalog() {
@@ -985,14 +1034,16 @@ $('#import-preview-button').addEventListener('click',async()=>{
   const file=$('#import-file').files[0]; if(!file)return toast('Selecciona un archivo Excel.',true);
   if(file.size>5*1024*1024)return toast('El archivo no debe superar 5 MB.',true);
   try {
-    const bytes=new Uint8Array(await file.arrayBuffer()); let binary='';
-    for(let offset=0;offset<bytes.length;offset+=0x8000)binary+=String.fromCharCode(...bytes.subarray(offset,offset+0x8000));
-    const result=await request('importar-excel/preview',{archivo:btoa(binary)});
-    importPreviewRows=result.rows||[]; displayImportPreview(importPreviewRows);
-    const validCount=importPreviewRows.filter(row=>!row.errors?.length).length;
-    $('#import-commit').classList.toggle('hidden',validCount===0);
-    $('#import-commit').textContent=validCount?`Importar ${validCount} filas válidas`:'Importar registros';
-    if(validCount<importPreviewRows.length)toast(`${importPreviewRows.length-validCount} fila(s) se omitirán; puedes importar las válidas.`,true);
+    await withLoading('Leyendo archivo Excel…', async () => {
+      const bytes=new Uint8Array(await file.arrayBuffer()); let binary='';
+      for(let offset=0;offset<bytes.length;offset+=0x8000)binary+=String.fromCharCode(...bytes.subarray(offset,offset+0x8000));
+      const result=await request('importar-excel/preview',{archivo:btoa(binary)});
+      importPreviewRows=result.rows||[]; displayImportPreview(importPreviewRows);
+      const validCount=importPreviewRows.filter(row=>!row.errors?.length).length;
+      $('#import-commit').classList.toggle('hidden',validCount===0);
+      $('#import-commit').textContent=validCount?`Importar ${validCount} filas válidas`:'Importar registros';
+      if(validCount<importPreviewRows.length)toast(`${importPreviewRows.length-validCount} fila(s) se omitirán; puedes importar las válidas.`,true);
+    });
   } catch(error){$('#import-preview').innerHTML=`<p class="import-error">${esc(error.message)}</p>`;$('#import-commit').classList.add('hidden');toast(error.message,true);}
 });
 $('#import-commit').addEventListener('click',async()=>{
