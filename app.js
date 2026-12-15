@@ -356,7 +356,7 @@ function setPage(name) {
   }
 
   $$('.page').forEach(p => p.classList.toggle('hidden', p.id !== `page-${name}`));
-  document.getElementById('app-version')?.classList.toggle('hidden', name !== 'configuracion');
+  document.getElementById('version-stack')?.classList.toggle('hidden', name !== 'configuracion');
   const activeNav = ['usuarios','catalogos'].includes(name) ? 'configuracion' : name;
   $$('.nav[data-page]').forEach(b => b.classList.toggle('active', b.dataset.page === activeNav));
   const labels = {inicio:'Resumen',entrada:'Nueva entrada',salida:'Salida',reporte:'Reportes',configuracion:'Configuración',catalogos:'Catálogo',usuarios:'Usuarios',cargos:'Cargos y permisos'};
