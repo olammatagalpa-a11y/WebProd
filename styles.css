@@ -224,3 +224,20 @@ dialog:not([open]){display:none!important}
 .searchable-select-input:disabled+.searchable-select-toggle{opacity:.5;cursor:not-allowed}
 @media(max-width:560px){.searchable-select-options{max-height:38vh}.searchable-select-option{padding:12px;font-size:14px}}
 @media(max-width:760px){.shell.nav-open .sidebar{z-index:6}.shell.nav-open .nav-backdrop{z-index:5}.shell.nav-open .topbar{z-index:1}}
+
+#export-report{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:46px;padding:0 20px;border:1px solid #760057;border-radius:10px;background:linear-gradient(135deg,#a00075,#760057);color:#fff;font-size:13px;font-weight:800;letter-spacing:.1px;box-shadow:0 7px 18px #86006330;transition:transform .16s ease,box-shadow .16s ease,background .16s ease}
+#export-report span{display:grid;place-items:center;width:25px;height:25px;border:1px solid #ffffff65;border-radius:7px;background:#ffffff1c;font-size:18px;line-height:1}
+#export-report:hover{transform:translateY(-1px);background:linear-gradient(135deg,#b20b87,#860063);box-shadow:0 10px 22px #86006345}
+#export-report:focus-visible,.export-option:focus-visible,#export-report-cancel:focus-visible{outline:3px solid #f3a7dc;outline-offset:3px}
+.export-dialog{width:min(460px,calc(100vw - 28px));max-width:none;padding:28px;border:1px solid #eadfe8;border-radius:18px;color:#302432;background:linear-gradient(160deg,#fff 0%,#fffaff 100%);box-shadow:0 24px 72px #190a1740}
+.export-dialog::backdrop{background:#180d18a6;backdrop-filter:blur(4px)}
+.export-dialog h2{margin:0 0 7px;color:#49243f;font:800 21px Manrope;letter-spacing:-.4px}
+.export-dialog>.muted{margin-bottom:20px;line-height:1.5}
+.export-options{display:grid;gap:10px}
+.export-option{display:grid;grid-template-columns:42px 1fr auto;align-items:center;gap:12px;width:100%;padding:14px;border:1px solid #eadfe8;border-radius:12px;background:#fff;color:#302432;text-align:left;transition:border-color .15s ease,background .15s ease,transform .15s ease}
+.export-option:hover{transform:translateY(-1px);border-color:#c98ab9;background:#fff7fc}
+.export-option-icon{display:grid;place-items:center;width:40px;height:40px;border-radius:11px;background:#f8e8f4;color:#860063;font-size:20px}
+.export-option b,.export-option small{display:block}.export-option b{font-size:14px}.export-option small{margin-top:4px;color:#75817b;font-size:12px;line-height:1.4}
+.export-chevron{color:#860063;font-size:24px}
+.export-dialog-footer{display:flex;justify-content:flex-end;margin-top:17px}
+@media(max-width:560px){.export-dialog{padding:23px 18px}.page-heading #export-report{padding:0 12px;font-size:12px}}
