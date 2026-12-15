@@ -189,6 +189,22 @@ async function request(path, body) {
   }
   return result.data;
 }
+async function loadApiVersion() {
+  const output = $('#api-version-state');
+  if (!output) return;
+  output.dataset.state = 'loading';
+  output.textContent = 'Consultando API…';
+  try {
+    const info = await request('version');
+    if (!info?.version) throw new Error('La API no devolvió una versión.');
+    output.dataset.state = 'connected';
+    output.innerHTML = `<span class="api-status-dot" aria-hidden="true"></span><span>API ${esc(info.version)} · ${esc(info.build || 'compilación sin identificar')} · conectada</span>`;
+  } catch (error) {
+    output.dataset.state = 'unavailable';
+    output.innerHTML = `<span class="api-status-dot" aria-hidden="true"></span><span>${error.message.includes('404') ? 'La API aún no publica su versión.' : 'No se pudo consultar la versión de la API.'}</span>`;
+  }
+}
+$('#api-version-refresh')?.addEventListener('click', loadApiVersion);
 async function downloadOperationalBackup() {
   const response = await fetch(getApiUrl('importar-excel/respaldo'), {
     headers: defaultApiHeaders
@@ -299,6 +315,7 @@ function setPage(name) {
   const labels = {inicio:'Resumen',entrada:'Nueva entrada',salida:'Salida',reporte:'Reportes',configuracion:'Configuración',catalogos:'Catálogo',usuarios:'Usuarios',cargos:'Cargos y permisos'};
   $('#page-title').textContent = labels[name] || 'Resumen';
   if (name === 'inicio') loadHome();
+  if (name === 'configuracion') loadApiVersion();
   if (name === 'reporte') loadReport();
   if (name === 'catalogos') loadCatalog();
   if (name === 'usuarios') loadUsers();

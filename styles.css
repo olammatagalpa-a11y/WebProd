@@ -241,3 +241,11 @@ dialog:not([open]){display:none!important}
 .export-chevron{color:#860063;font-size:24px}
 .export-dialog-footer{display:flex;justify-content:flex-end;margin-top:17px}
 @media(max-width:560px){.export-dialog{padding:23px 18px}.page-heading #export-report{padding:0 12px;font-size:12px}}
+.api-version-panel{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 18px;border-color:#e8dce6;background:linear-gradient(110deg,#fff 0%,#fff9fd 100%)}
+.api-version-panel h2{margin:0 0 5px;color:#49243f;font:700 15px Manrope}
+.api-version-state{display:flex;align-items:center;gap:8px;color:#75817b;font-size:12px}
+.api-status-dot{display:inline-block;flex:0 0 auto;width:9px;height:9px;border-radius:50%;background:#a7aaa8}
+.api-version-state[data-state="connected"]{color:#315c48}.api-version-state[data-state="connected"] .api-status-dot{background:#47a47d;box-shadow:0 0 0 3px #47a47d22}
+.api-version-state[data-state="unavailable"]{color:#a63b34}.api-version-state[data-state="unavailable"] .api-status-dot{background:#c94d45;box-shadow:0 0 0 3px #c94d4522}
+.api-version-state[data-state="loading"] .api-status-dot{background:#d69124;box-shadow:0 0 0 3px #d6912422}
+@media(max-width:560px){.api-version-panel{align-items:flex-start;flex-direction:column}.api-version-panel button{width:100%}}
