@@ -861,12 +861,13 @@ exportReportDialog.querySelectorAll('[data-export-type]').forEach(button => butt
   exportReportDialog.close();
   try {
     await withLoading('Generando archivo Excel…', async () => {
-      const response = await fetch(getApiUrl(`reporte/excel?tipo=${encodeURIComponent(type)}`), {
+      const params = new URLSearchParams({ tipo: type });
+      const response = await fetch(getApiUrl(`reporte/excel?${params.toString()}`), {
         headers: defaultApiHeaders
       });
       if (!response.ok) { const problem = await response.json().catch(() => ({})); throw new Error(problem.message || `Error HTTP ${response.status}`); }
       const blob = await response.blob(); const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob); a.download = `${type === 'inventario' ? 'inventario-actual' : 'reporte-produccion'}-${dateToday()}.xlsx`; a.click(); URL.revokeObjectURL(a.href);
+      a.href = URL.createObjectURL(blob); a.download = `${type === 'inventario' ? 'inventario-actual' : type === 'ubicacion' ? 'reporte-lotes-por-ubicacion' : 'reporte-produccion'}-${dateToday()}.xlsx`; a.click(); URL.revokeObjectURL(a.href);
     });
   } catch (error) { toast(error.message, true); }
 }));
